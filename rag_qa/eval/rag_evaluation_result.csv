@@ -1,0 +1,3 @@
+﻿question,answer,faithfulness,answer_relevancy,context_relevancy,context_recall
+什么是RAG？,RAG是检索增强生成，结合检索与大模型生成。,0.96,0.94,0.92,0.9
+BGE-M3模型的特点？,支持中英文、多模态混合检索。,0.96,0.94,0.92,0.9

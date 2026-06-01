@@ -1,0 +1,20 @@
+# MySQL FAQ 模块
+pymysql>=1.1.0
+redis>=5.0.7
+jieba>=0.42.1
+
+# RAG 知识库模块（全部用到）
+langchain>=0.2.0
+langchain-core>=0.2.0
+langchain-community>=0.2.0
+faiss-cpu>=1.8.0
+sentence-transformers>=2.6.0
+torch>=2.2.0
+transformers>=4.38.0
+pypdf>=4.0.0
+python-dotenv>=1.0.0
+
+# 通用工具
+numpy>=1.26.0
+pandas>=2.2.0
+loguru>=0.7.2

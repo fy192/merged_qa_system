@@ -1,0 +1,14 @@
+[
+    {
+        "question": "什么是RAG？",
+        "answer": "RAG是检索增强生成，结合检索与大模型生成。",
+        "contexts": ["RAG全称Retrieval-Augmented Generation，通过检索外部知识库辅助大模型生成。", "RAG能减少大模型幻觉，提升答案准确性。"],
+        "ground_truth": "RAG即检索增强生成，将检索到的外部信息与大模型生成结合，降低幻觉。"
+    },
+    {
+        "question": "BGE-M3模型的特点？",
+        "answer": "支持中英文、多模态混合检索。",
+        "contexts": ["BGE-M3是轻量级嵌入模型，支持稠密+稀疏双向量，适配多语言。"],
+        "ground_truth": "BGE-M3支持中英文混合检索，采用稠密与稀疏双向量结构，兼顾精度与速度。"
+    }
+]

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>智能问答系统</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: #f5f7fa;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .chat-box {
+    width: 100%;
+    max-width: 700px;
+    height: 80vh;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .chat-header {
+    background: #2f54eb;
+    color: #fff;
+    padding: 14px 20px;
+    font-size: 18px;
+    font-weight: bold;
+    text-align: center;
+  }
+  .chat-content {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    background: #fafbfc;
+  }
+  .msg {
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .msg.user {
+    align-items: flex-end;
+  }
+  .msg.assistant {
+    align-items: flex-start;
+  }
+  .bubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  .user .bubble {
+    background: #2f54eb;
+    color: #fff;
+  }
+  .assistant .bubble {
+    background: #e5e6eb;
+    color: #333;
+  }
+  .input-area {
+    display: flex;
+    padding: 14px 20px;
+    border-top: 1px solid #eee;
+    background: #fff;
+  }
+  #query-input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    outline: none;
+    font-size: 15px;
+  }
+  #send-btn {
+    margin-left: 10px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 20px;
+    background: #2f54eb;
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  #send-btn:disabled {
+    background: #94a3ff;
+    cursor: not-allowed;
+  }
+</style>
+</head>
+<body>
+<div class="chat-box">
+  <div class="chat-header">智能问答系统（WebSocket 流式）</div>
+  <div class="chat-content" id="chat-content"></div>
+  <div class="input-area">
+    <input
+      type="text"
+      id="query-input"
+      placeholder="请输入你的问题..."
+      autocomplete="off"
+    />
+    <button id="send-btn">发送</button>
+  </div>
+</div>
+
+<script>
+  const WS_URL = "ws://" + window.location.host + "/api/stream";
+  let ws = null;
+  let sessionId = "";
+  let currentBubble = null;
+
+  const chatContent = document.getElementById("chat-content");
+  const queryInput = document.getElementById("query-input");
+  const sendBtn = document.getElementById("send-btn");
+
+  function connect() {
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = () => {
+      console.log("已连接到服务端");
+      setInputEnabled(true);
+    };
+
+    ws.onclose = () => {
+      console.log("连接断开，3秒后重连...");
+      setInputEnabled(false);
+      setTimeout(connect, 3000);
+    };
+
+    ws.onerror = (e) => {
+      console.error("WebSocket 错误：", e);
+      // 出错时也恢复输入
+      setInputEnabled(true);
+    };
+
+    ws.onmessage = (event) => {
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch (e) {
+        appendAssistantText(event.data);
+        finishAssistantBubble();
+        setInputEnabled(true);
+        return;
+      }
+
+      if (data.type === "token") {
+        appendAssistantText(data.token);
+        if (data.session_id) sessionId = data.session_id;
+      }
+
+      if (data.type === "end") {
+        finishAssistantBubble();
+        sessionId = data.session_id || sessionId;
+        setInputEnabled(true);
+      }
+
+      if (data.type === "error") {
+        appendAssistantText("【错误】" + data.msg);
+        finishAssistantBubble();
+        setInputEnabled(true);
+      }
+    };
+  }
+
+  function appendAssistantText(text) {
+    if (!currentBubble) {
+      const msg = document.createElement("div");
+      msg.className = "msg assistant";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      msg.appendChild(bubble);
+      chatContent.appendChild(msg);
+      currentBubble = bubble;
+    }
+    currentBubble.textContent += text;
+    scrollToBottom();
+  }
+
+  function finishAssistantBubble() {
+    currentBubble = null;
+  }
+
+  function appendUserMessage(text) {
+    const msg = document.createElement("div");
+    msg.className = "msg user";
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    msg.appendChild(bubble);
+    chatContent.appendChild(msg);
+    scrollToBottom();
+  }
+
+  function sendQuery() {
+    const query = queryInput.value.trim();
+    if (!query || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    appendUserMessage(query);
+    setInputEnabled(false);
+    queryInput.value = "";
+
+    const payload = {
+      query: query,
+      source_filter: "",
+      session_id: sessionId || ""
+    };
+    ws.send(JSON.stringify(payload));
+  }
+
+  function scrollToBottom() {
+    chatContent.scrollTop = chatContent.scrollHeight;
+  }
+
+  function setInputEnabled(enabled) {
+    queryInput.disabled = !enabled;
+    sendBtn.disabled = !enabled;
+  }
+
+  sendBtn.addEventListener("click", sendQuery);
+  queryInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendQuery();
+  });
+
+  connect();
+</script>
+</body>
+</html>
